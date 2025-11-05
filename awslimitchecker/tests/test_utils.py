@@ -637,3 +637,133 @@ class TestIssueStringTuple(object):
             call('CRITICAL: 8, 10, c2id=12', 'red', colorize=True),
             call('WARNING: w2id=10, w3id=10, 11', 'yellow', colorize=True)
         ]
+
+    def test_crit_with_percentage(self):
+        mock_limit = Mock(spec_set=AwsLimit)
+        type(mock_limit).name = 'limitname'
+        mock_limit.get_limit.return_value = 100
+
+        c1 = AwsLimitUsage(mock_limit, 90)
+
+        def se_color(s, c, colorize=True):
+            return 'xX%sXx' % s
+
+        with patch('%s.color_output' % pbm) as m_co:
+            m_co.side_effect = se_color
+            res = issue_string_tuple(
+                'svcname',
+                mock_limit,
+                [c1],
+                [],
+                show_percentage=True
+            )
+        assert res == ('svcname/limitname',
+                       '(limit 100) xXCRITICAL: 90 (90.0%)Xx')
+        assert m_co.mock_calls == [
+            call('CRITICAL: 90 (90.0%)', 'red', colorize=True)
+        ]
+
+    def test_warn_with_percentage(self):
+        mock_limit = Mock(spec_set=AwsLimit)
+        type(mock_limit).name = 'limitname'
+        mock_limit.get_limit.return_value = 100
+
+        w1 = AwsLimitUsage(mock_limit, 85)
+
+        def se_color(s, c, colorize=True):
+            return 'xX%sXx' % s
+
+        with patch('%s.color_output' % pbm) as m_co:
+            m_co.side_effect = se_color
+            res = issue_string_tuple(
+                'svcname',
+                mock_limit,
+                [],
+                [w1],
+                show_percentage=True
+            )
+        assert res == ('svcname/limitname',
+                       '(limit 100) xXWARNING: 85 (85.0%)Xx')
+        assert m_co.mock_calls == [
+            call('WARNING: 85 (85.0%)', 'yellow', colorize=True)
+        ]
+
+    def test_crit_warn_with_percentage(self):
+        mock_limit = Mock(spec_set=AwsLimit)
+        type(mock_limit).name = 'limitname'
+        mock_limit.get_limit.return_value = 100
+
+        c1 = AwsLimitUsage(mock_limit, 95)
+        w1 = AwsLimitUsage(mock_limit, 85, resource_id='w1id')
+
+        def se_color(s, c, colorize=True):
+            return 'xX%sXx' % s
+
+        with patch('%s.color_output' % pbm) as m_co:
+            m_co.side_effect = se_color
+            res = issue_string_tuple(
+                'svcname',
+                mock_limit,
+                [c1],
+                [w1],
+                show_percentage=True
+            )
+        assert res == ('svcname/limitname',
+                       '(limit 100) xXCRITICAL: 95 (95.0%)Xx '
+                       'xXWARNING: w1id=85 (85.0%)Xx')
+        assert m_co.mock_calls == [
+            call('CRITICAL: 95 (95.0%)', 'red', colorize=True),
+            call('WARNING: w1id=85 (85.0%)', 'yellow', colorize=True)
+        ]
+
+    def test_percentage_with_none_limit(self):
+        """Test that percentage is not shown when limit is None (unlimited)"""
+        mock_limit = Mock(spec_set=AwsLimit)
+        type(mock_limit).name = 'limitname'
+        mock_limit.get_limit.return_value = None
+
+        c1 = AwsLimitUsage(mock_limit, 90)
+
+        def se_color(s, c, colorize=True):
+            return 'xX%sXx' % s
+
+        with patch('%s.color_output' % pbm) as m_co:
+            m_co.side_effect = se_color
+            res = issue_string_tuple(
+                'svcname',
+                mock_limit,
+                [c1],
+                [],
+                show_percentage=True
+            )
+        assert res == ('svcname/limitname',
+                       '(limit None) xXCRITICAL: 90Xx')
+        assert m_co.mock_calls == [
+            call('CRITICAL: 90', 'red', colorize=True)
+        ]
+
+    def test_percentage_with_zero_limit(self):
+        """Test that percentage is not shown when limit is 0"""
+        mock_limit = Mock(spec_set=AwsLimit)
+        type(mock_limit).name = 'limitname'
+        mock_limit.get_limit.return_value = 0
+
+        c1 = AwsLimitUsage(mock_limit, 5)
+
+        def se_color(s, c, colorize=True):
+            return 'xX%sXx' % s
+
+        with patch('%s.color_output' % pbm) as m_co:
+            m_co.side_effect = se_color
+            res = issue_string_tuple(
+                'svcname',
+                mock_limit,
+                [c1],
+                [],
+                show_percentage=True
+            )
+        assert res == ('svcname/limitname',
+                       '(limit 0) xXCRITICAL: 5Xx')
+        assert m_co.mock_calls == [
+            call('CRITICAL: 5', 'red', colorize=True)
+        ]

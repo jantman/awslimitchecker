@@ -255,7 +255,8 @@ def color_output(s, color, colorize=True):
     return termcolor.colored(s, color)
 
 
-def issue_string_tuple(service_name, limit, crits, warns, colorize=True):
+def issue_string_tuple(service_name, limit, crits, warns, colorize=True,
+                        show_percentage=False):
     """
     Return a 2-tuple of key (service/limit name)/value (usage) strings
     describing a limit that has crossed its threshold.
@@ -273,21 +274,35 @@ def issue_string_tuple(service_name, limit, crits, warns, colorize=True):
     :param colorize: whether or not to colorize output; passed through to
       :py:func:`~.color_output`.
     :type colorize: bool
+    :param show_percentage: whether to show usage as percentage of limit
+    :type show_percentage: bool
     :returns: 2-tuple of strings describing crossed thresholds,
       first describing the service and limit name and second listing the
       limit and usage
     :rtype: tuple
     """
+    def format_usage_with_percent(usage_list):
+        """Format usage values with optional percentage."""
+        formatted = []
+        limit_value = limit.get_limit()
+        for usage in sorted(usage_list):
+            usage_str = str(usage)
+            if show_percentage and limit_value is not None and limit_value > 0:
+                percentage = (usage.value / limit_value) * 100
+                usage_str += ' ({:.1f}%)'.format(percentage)
+            formatted.append(usage_str)
+        return ', '.join(formatted)
+
     usage_str = ''
     if len(crits) > 0:
         tmp = 'CRITICAL: '
-        tmp += ', '.join([str(x) for x in sorted(crits)])
+        tmp += format_usage_with_percent(crits)
         usage_str += color_output(tmp, 'red', colorize=colorize)
     if len(warns) > 0:
         if len(crits) > 0:
             usage_str += ' '
         tmp = 'WARNING: '
-        tmp += ', '.join([str(x) for x in sorted(warns)])
+        tmp += format_usage_with_percent(warns)
         usage_str += color_output(tmp, 'yellow', colorize=colorize)
     k = "{s}/{l}".format(
         s=service_name,

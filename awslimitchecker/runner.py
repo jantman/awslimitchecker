@@ -77,6 +77,7 @@ class Runner(object):
         self.skip_ta = False
         self.service_name = None
         self.skip_check = []
+        self.show_percentage = False
 
     def parse_args(self, argv):
         """
@@ -147,6 +148,10 @@ class Runner(object):
                        default=False,
                        help='find and print the current usage of all AWS '
                        'services with known limits')
+        p.add_argument('-p', '--show-percentage', action='store_true',
+                       default=False,
+                       help='when checking thresholds, show usage as '
+                       'percentage of limit in addition to absolute values')
         p.add_argument('--iam-policy', action='store_true',
                        default=False,
                        help='output a JSON serialized IAM Policy '
@@ -356,7 +361,8 @@ class Runner(object):
                 if len(warns) > 0:
                     have_warn = True
                 k, v = issue_string_tuple(
-                    svc, limit, crits, warns, colorize=self.colorize
+                    svc, limit, crits, warns, colorize=self.colorize,
+                    show_percentage=self.show_percentage
                 )
                 columns[k] = v
         d2c = dict2cols(columns)
@@ -424,6 +430,9 @@ class Runner(object):
 
         if args.no_color:
             self.colorize = False
+
+        if args.show_percentage:
+            self.show_percentage = True
 
         if args.skip_ta:
             self.skip_ta = True
