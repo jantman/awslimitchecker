@@ -1,6 +1,11 @@
 Changelog
 =========
 
+Unreleased Changes
+------------------
+
+* `Issue #384 <https://github.com/jantman/awslimitchecker/issues/384>`__ - Add ``-p`` / ``--show-percentage`` flag to display current usage as a percentage of limit when checking thresholds. When enabled, output shows values like ``CRITICAL: 90 (90.0%)`` instead of just ``CRITICAL: 90``.
+
 .. _changelog.12_0_0:
 
 12.0.0 (2021-08-04)
