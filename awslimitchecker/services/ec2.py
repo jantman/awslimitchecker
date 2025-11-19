@@ -741,7 +741,7 @@ class _Ec2Service(_AwsService):
         logger.debug("Getting usage for EC2 EIPs")
         vpc_addrs = self.resource_conn.vpc_addresses.all()
         self.limits['VPC Elastic IP addresses (EIPs)']._add_current_usage(
-            sum(1 for a in vpc_addrs if a.domain == 'vpc'),
+            sum(1 for a in vpc_addrs if a.domain == 'vpc' and not getattr(a, 'service_managed', False)),
             aws_type='AWS::EC2::EIP',
         )
         # the EC2 limits screen calls this 'EC2-Classic Elastic IPs'
